@@ -184,7 +184,11 @@ impl App {
                         ui.checkbox(&mut c.arm_enabled[3], "Left");
                     });
                     slider(ui, "Length", &mut c.length, 0..=100);
-X, &mut c.gap, -20..=100);
+                    slider(ui, "Thickness", &mut c.thickness, 1..=20);
+                    if c.thickness % 2 == 1 {
+                        ui.label(RichText::new("Odd thickness: 0.5 px right/down of the true center (no app can split a pixel). Use 2, 4, 6... for a mathematically exact center.").weak().small());
+                    }
+                    slider(ui, "Gap", &mut c.gap, -20..=100);
                     color(ui, "Color", &mut c.color);
                 }
             });
