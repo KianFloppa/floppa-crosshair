@@ -1,0 +1,18 @@
+[package]
+name = "floppa-crosshair"
+version = "0.1.0"
+edition = "2021"
+description = "Floppa Crosshair - external crosshair overlay for FPS games (no injection, no memory access)"
+
+[dependencies]
+eframe = { version = "*", default-features = false, features = ["glow", "default_fonts"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+base64 = "0.22"
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_UI_WindowsAndMessaging", "Win32_Graphics_Gdi", "Win32_UI_Input_KeyboardAndMouse", "Win32_System_LibraryLoader", "Win32_UI_HiDpi"] }
+
+[profile.release]
+opt-level = 3
+lto = true
+strip = true
+codegen-units = 1
