@@ -1,6 +1,6 @@
 # Floppa Crosshair
 
-A crosshair overlay for FPS games, written in Rust. It's one portable `.exe` with a settings window. Your settings are saved automatically.
+A crosshair overlay for FPS games, written in Rust. It's one portable `FloppaCrosshair.exe` with a settings window. Your settings are saved automatically.
 
 ## Features
 
@@ -27,6 +27,21 @@ The crosshair is a separate, tiny, transparent, click-through, always-on-top Win
 | Hook keyboard or mouse input (low-level hooks) | No. The hotkey uses the normal `RegisterHotKey` API |
 | Open a handle to the game process | No. It never even looks for the game |
 | Send fake input | No |
+
+### API audit (v0.1.2)
+
+Every Windows function the exe imports was checked. Our own code uses none of the process, memory or input functions cheats rely on. A few show up in the import table because of the UI library (winit) or Rust's standard library:
+
+| Import | From | What it really does |
+|---|---|---|
+| `GetAsyncKeyState`, `RegisterRawInputDevices` | winit | Keyboard and mouse for the **settings window**, only while it is focused (raw input runs in "when focused" mode, not background capture) |
+| `SendInput` | winit | Only used if the app asks to focus its own window, which it never does |
+| `CreateToolhelp32Snapshot` | Rust std | Lists the app's **own** modules for crash backtraces |
+| `LoadLibrary*` | winit / glutin | Loads OpenGL and system DLLs into **its own** process |
+
+### Task Manager
+
+The app shows as **Floppa Crosshair** (company: KianFloppa) with its own icon and version, from `FloppaCrosshair.exe`. It deliberately doesn't use a disguised or fake system name. Hiding behind a fake name is a classic cheat behavior and would make anti-cheat *more* suspicious, not less. Only one copy can run at a time; starting it again just brings the open window to the front.
 
 **Notes**
 - The game must run in **borderless / windowed fullscreen**. Exclusive fullscreen draws over every other window, so no external overlay can show there.
@@ -58,7 +73,7 @@ The exe is cross-compiled from Linux:
 rustup target add x86_64-pc-windows-gnu
 apt install gcc-mingw-w64-x86-64
 cargo build --release      # target set in .cargo/config.toml
-# -> target/x86_64-pc-windows-gnu/release/floppa-crosshair.exe
+# -> target/x86_64-pc-windows-gnu/release/FloppaCrosshair.exe
 ```
 
 To build on Windows instead: `cargo build --release --target x86_64-pc-windows-msvc`
@@ -72,8 +87,10 @@ To build on Windows instead: `cargo build --release --target x86_64-pc-windows-m
 | `src/render.rs` | Software rasterizer (4x4 supersampling), used by both the preview and the overlay |
 | `src/overlay.rs` | Win32 layered overlay window, hotkey, monitors, capture exclusion |
 | `src/ui.rs` | Settings window (egui 0.38) |
+| `build.rs`, `assets/` | Exe icon and Windows version info |
 
 ## Changelog
 
+- **0.1.2** (2026-12-10): Short exe name `FloppaCrosshair.exe`. Task Manager and Explorer show "Floppa Crosshair" by KianFloppa with an icon and version. Only one copy can run at a time. Added the import audit to the README.
 - **0.1.1** (2026-12-10): Fixed a 1 px right/down offset with even thickness. Added "Center on the game window" and a center/resolution readout. The overlay is now event-driven instead of polling every 30 ms, and the UI no longer converts the config to text every frame.
 - **0.1.0** (2026-12-10): First version.
