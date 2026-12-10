@@ -28,6 +28,7 @@ pub struct App {
     bg: usize,
     import_text: String,
     status: Option<(String, Instant)>,
+    quitting: bool,
 }
 
 impl App {
@@ -51,6 +52,7 @@ impl App {
             bg: 0,
             import_text: String::new(),
             status: None,
+            quitting: false,
         }
     }
 
@@ -89,6 +91,11 @@ impl App {
                 .clicked()
             {
                 self.cfg.overlay_on = !self.cfg.overlay_on;
+            }
+            ui.add_space(8.0);
+            if ui.button("Quit app").clicked() {
+                self.quitting = true;
+                ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close);
             }
             ui.add_space(8.0);
             let hk = config::hotkey_name(self.cfg.hotkey_vk);
@@ -256,6 +263,7 @@ impl App {
                         }
                     });
                 });
+                ui.checkbox(&mut self.cfg.keep_running, "Closing this window keeps the crosshair running (start FloppaCrosshair.exe again to reopen settings)");
                 ui.checkbox(&mut self.cfg.center_on_window, "Center on the game window instead of the monitor (for windowed games)");
                 ui.checkbox(&mut self.cfg.hide_from_capture, "Hide crosshair from recordings and screenshots (OBS, Snipping Tool)");
             });
@@ -367,8 +375,21 @@ impl eframe::App for App {
                 ctx.request_repaint_after(Duration::from_millis(650));
             }
         }
-        if self.status.is_some() {
-            ctx.request_repaint_after(Duration::from_secs(1));
+        // status text: one repaint when it expires, then the window is fully idle again
+        if let Some((_, t)) = &self.status {
+            let left = Duration::from_secs(4).saturating_sub(t.elapsed());
+            if left.is_zero() {
+                self.status = None;
+            } else {
+                ctx.request_repaint_after(left);
+            }
+        }
+
+        // Closing the window keeps only the tiny crosshair running: no UI, no GPU rendering at all.
+        if ctx.input(|i| i.viewport().close_requested()) && !self.quitting && self.cfg.keep_running {
+            ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
+            ctx.send_viewport_cmd(egui::ViewportCommand::Visible(false));
+            self.cfg.save();
         }
     }
 

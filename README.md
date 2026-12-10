@@ -57,9 +57,14 @@ The app shows as **Floppa Crosshair** (company: KianFloppa) with its own icon an
 
 ## Performance
 
-- The crosshair is drawn **once** when you change a setting, then Windows' compositor (DWM) shows it. There is zero per-frame work and no effect on game FPS or input latency.
-- The overlay sleeps until you change something, and then wakes instantly. It checks every 500 ms to stay on top and notice monitor changes, or every 16 ms only while "Center on the game window" is on.
-- The settings window only redraws when you interact with it.
+- The crosshair is drawn **once** when you change a setting, then Windows' compositor (DWM) shows it. There is no per-frame work.
+- **Closing the settings window keeps only the crosshair running**: no UI, no OpenGL rendering, nothing but a tiny sleeping Win32 window. Start `FloppaCrosshair.exe` again to reopen the settings, or use **Quit app** to exit completely. You can turn this off in App settings.
+- The overlay sleeps until you change something. Twice a second it checks whether another window covers the crosshair, and only then moves it back on top. It never re-sorts the window stack "just in case", because that can push a borderless game out of its fast flip mode and cause FPS drops and stutter. If another overlay keeps fighting for the top spot, Floppa Crosshair gives way instead of flickering.
+- "Center on the game window" polls the window position every 33 ms, and only while that option is on.
+
+### If a borderless game still loses FPS
+
+Any window on top of a borderless game, including Discord, Steam and every external crosshair, can make Windows compose the game through DWM instead of flipping it directly. This is a Windows rule, not something one app can switch off. On Windows 11, turn on **Settings > System > Display > Graphics > Optimizations for windowed games**, which lets the game keep the fast path with overlays on most modern GPUs. Quick test: compare your FPS with the crosshair on and off (hotkey).
 
 ## Settings file
 
@@ -91,6 +96,7 @@ To build on Windows instead: `cargo build --release --target x86_64-pc-windows-m
 
 ## Changelog
 
+- **0.1.3** (2026-12-10): Performance. Closing the settings window leaves only the crosshair running (no UI rendering). Added a Quit button. The overlay now restores its top spot only when something really covers it, instead of calling SetWindowPos every 500 ms, which could cause game stutter. Fixed a bug where the settings window repainted every second forever after a status message. Window-follow mode polls every 33 ms instead of 16 ms.
 - **0.1.2** (2026-12-10): Short exe name `FloppaCrosshair.exe`. Task Manager and Explorer show "Floppa Crosshair" by KianFloppa with an icon and version. Only one copy can run at a time. Added the import audit to the README.
 - **0.1.1** (2026-12-10): Fixed a 1 px right/down offset with even thickness. Added "Center on the game window" and a center/resolution readout. The overlay is now event-driven instead of polling every 30 ms, and the UI no longer converts the config to text every frame.
 - **0.1.0** (2026-12-10): First version.

@@ -125,6 +125,7 @@ pub struct AppConfig {
     pub monitor: usize,
     pub hide_from_capture: bool,
     pub center_on_window: bool,
+    pub keep_running: bool,
 }
 
 impl Default for AppConfig {
@@ -137,6 +138,7 @@ impl Default for AppConfig {
             monitor: 0,
             hide_from_capture: false,
             center_on_window: false,
+            keep_running: true,
         }
     }
 }

@@ -17,10 +17,11 @@ fn main() -> eframe::Result<()> {
         let name: Vec<u16> = "Local\\FloppaCrosshairSingleInstance\0".encode_utf16().collect();
         let _m = CreateMutexW(std::ptr::null(), 0, name.as_ptr());
         if GetLastError() == ERROR_ALREADY_EXISTS {
-            use windows_sys::Win32::UI::WindowsAndMessaging::{FindWindowW, SetForegroundWindow, ShowWindow, SW_RESTORE};
+            use windows_sys::Win32::UI::WindowsAndMessaging::{FindWindowW, SetForegroundWindow, ShowWindow, SW_RESTORE, SW_SHOW};
             let title: Vec<u16> = format!("Floppa Crosshair v{VERSION}\0").encode_utf16().collect();
             let w = FindWindowW(std::ptr::null(), title.as_ptr());
             if !w.is_null() {
+                ShowWindow(w, SW_SHOW);
                 ShowWindow(w, SW_RESTORE);
                 SetForegroundWindow(w);
             }

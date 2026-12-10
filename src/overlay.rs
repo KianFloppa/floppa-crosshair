@@ -172,6 +172,8 @@ unsafe fn run(shared: Arc<Shared>, repaint: impl Fn()) {
     let mut ticks = 0u32;
     let mut msg: MSG = std::mem::zeroed();
     let own_pid = std::process::id();
+    let mut ignored: Vec<isize> = Vec::new();
+    let mut last_cover: Option<isize> = None;
 
     // first frame
     PostMessageW(hwnd, WM_APP_UPDATE, 0, 0);
@@ -218,7 +220,7 @@ unsafe fn run(shared: Arc<Shared>, repaint: impl Fn()) {
                         SetWindowDisplayAffinity(hwnd, if new.hide_from_capture { 0x11 } else { 0 });
                         prev_capture = Some(new.hide_from_capture);
                     }
-                    let want_ms = if new.center_on_window && new.visible { 16 } else { 500 };
+                    let want_ms = if new.center_on_window && new.visible { 33 } else { 500 };
                     if want_ms != timer_ms {
                         timer_ms = want_ms;
                         SetTimer(hwnd, 1, timer_ms, None);
@@ -287,9 +289,23 @@ unsafe fn run(shared: Arc<Shared>, repaint: impl Fn()) {
                         *ci = info;
                         repaint();
                     }
-                } else if msg.message == WM_TIMER && ticks % if timer_ms < 100 { 30 } else { 1 } == 0 {
-                    // borderless games can steal the top spot: re-assert ~2x per second
-                    SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+                } else if msg.message == WM_TIMER && ticks % if timer_ms < 100 { 15 } else { 1 } == 0 {
+                    // Only fix the z-order when something really covers the crosshair.
+                    // Calling SetWindowPos "just in case" makes Windows re-check the window stack,
+                    // which can knock a borderless game out of its fast flip mode (= FPS drops/stutter).
+                    if let Some(cover) = covering_window(hwnd, &ignored) {
+                        if Some(cover) == last_cover {
+                            // it came back on top right after we fixed it: it fights for the top spot too
+                            // (e.g. another overlay). Stop fighting, or both would flicker forever.
+                            ignored.push(cover);
+                            last_cover = None;
+                        } else {
+                            SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER);
+                            last_cover = Some(cover);
+                        }
+                    } else {
+                        last_cover = None;
+                    }
                 }
             }
             _ => {
@@ -299,6 +315,29 @@ unsafe fn run(shared: Arc<Shared>, repaint: impl Fn()) {
         }
     }
     UnregisterHotKey(hwnd, 1);
+}
+
+/// Returns a visible window that sits above the crosshair in the z-order and overlaps it.
+unsafe fn covering_window(hwnd: HWND, ignored: &[isize]) -> Option<isize> {
+    let mut me: RECT = std::mem::zeroed();
+    if GetWindowRect(hwnd, &mut me) == 0 {
+        return None;
+    }
+    let mut w = GetWindow(hwnd, GW_HWNDPREV);
+    let mut n = 0;
+    while !w.is_null() && n < 256 {
+        n += 1;
+        if IsWindowVisible(w) != 0 && !ignored.contains(&(w as isize)) {
+            let mut r: RECT = std::mem::zeroed();
+            if GetWindowRect(w, &mut r) != 0
+                && r.left < me.right && r.right > me.left && r.top < me.bottom && r.bottom > me.top
+            {
+                return Some(w as isize);
+            }
+        }
+        w = GetWindow(w, GW_HWNDPREV);
+    }
+    None
 }
 
 fn rect_eq(a: &RECT, b: &RECT) -> bool {
