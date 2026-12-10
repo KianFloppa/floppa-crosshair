@@ -2,6 +2,7 @@
 //! Floppa Crosshair - external crosshair overlay for FPS games.
 //! See README.md for why this is anti-cheat safe.
 
+mod clip;
 mod config;
 mod overlay;
 mod render;

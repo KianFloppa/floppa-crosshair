@@ -157,7 +157,14 @@ impl App {
             ui.ctx().copy_text(code);
             self.say("Share code copied to clipboard");
         }
-        ui.add(egui::TextEdit::singleline(&mut self.import_text).hint_text("Paste FC1-... code"));
+        ui.horizontal(|ui| {
+            ui.add(egui::TextEdit::singleline(&mut self.import_text).hint_text("Paste FC1-... code").desired_width(150.0));
+            if ui.button("Paste").clicked() {
+                if let Some(t) = crate::clip::get_text() {
+                    self.import_text = t.trim().to_string();
+                }
+            }
+        });
         if ui.button("Import as new profile").clicked() {
             match Crosshair::from_code(&self.import_text) {
                 Some(c) => {

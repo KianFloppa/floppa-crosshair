@@ -96,6 +96,7 @@ To build on Windows instead: `cargo build --release --target x86_64-pc-windows-m
 
 ## Changelog
 
+- **0.1.4** (2026-12-10): Fixed copy and paste (Ctrl+V, Ctrl+C and the "Copy code" button didn't work because clipboard support was missing). Added a mouse-only Paste button for share codes.
 - **0.1.3** (2026-12-10): Performance. Closing the settings window leaves only the crosshair running (no UI rendering). Added a Quit button. The overlay now restores its top spot only when something really covers it, instead of calling SetWindowPos every 500 ms, which could cause game stutter. Fixed a bug where the settings window repainted every second forever after a status message. Window-follow mode polls every 33 ms instead of 16 ms.
 - **0.1.2** (2026-12-10): Short exe name `FloppaCrosshair.exe`. Task Manager and Explorer show "Floppa Crosshair" by KianFloppa with an icon and version. Only one copy can run at a time. Added the import audit to the README.
 - **0.1.1** (2026-12-10): Fixed a 1 px right/down offset with even thickness. Added "Center on the game window" and a center/resolution readout. The overlay is now event-driven instead of polling every 30 ms, and the UI no longer converts the config to text every frame.
