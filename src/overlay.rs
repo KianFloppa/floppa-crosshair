@@ -6,7 +6,7 @@
 use crate::config::Crosshair;
 use crate::render;
 use std::ffi::c_void;
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicIsize, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use windows_sys::Win32::Foundation::*;
 use windows_sys::Win32::Graphics::Gdi::*;
@@ -21,6 +21,8 @@ pub struct OverlayState {
     pub hotkey_vk: u32,
     pub monitor: usize,
     pub hide_from_capture: bool,
+    /// center on the active (game) window's client area instead of the whole monitor
+    pub center_on_window: bool,
 }
 
 #[derive(Clone)]
@@ -38,7 +40,13 @@ pub struct Shared {
     /// false if the hotkey could not be registered (another app already uses it)
     pub hotkey_ok: AtomicBool,
     pub quit: AtomicBool,
+    /// overlay window handle, so the UI can wake it instantly (no polling)
+    pub hwnd: AtomicIsize,
+    /// e.g. "960, 540 on 1920 x 1080 monitor" - shown in the UI
+    pub center_info: Mutex<String>,
 }
+
+const WM_APP_UPDATE: u32 = WM_APP + 1;
 
 impl Shared {
     pub fn new(state: OverlayState) -> Arc<Self> {
@@ -48,7 +56,15 @@ impl Shared {
             monitors: Mutex::new(Vec::new()),
             hotkey_ok: AtomicBool::new(true),
             quit: AtomicBool::new(false),
+            hwnd: AtomicIsize::new(0),
+            center_info: Mutex::new(String::new()),
         })
+    }
+    pub fn wake(&self) {
+        let h = self.hwnd.load(Ordering::SeqCst);
+        if h != 0 {
+            unsafe { PostMessageW(h as HWND, WM_APP_UPDATE, 0, 0) };
+        }
     }
     pub fn update(&self, f: impl FnOnce(&mut OverlayState)) {
         let mut s = self.state.lock().unwrap();
@@ -56,6 +72,7 @@ impl Shared {
         f(&mut s);
         if *s != before {
             self.generation.fetch_add(1, Ordering::SeqCst);
+            self.wake();
         }
     }
 }
@@ -137,15 +154,27 @@ unsafe fn run(shared: Arc<Shared>, repaint: impl Fn()) {
         return;
     }
 
+    shared.hwnd.store(hwnd as isize, Ordering::SeqCst);
     *shared.monitors.lock().unwrap() = enum_monitors();
     repaint();
 
-    SetTimer(hwnd, 1, 30, None);
+    // Slow housekeeping timer only. Settings changes arrive instantly via WM_APP_UPDATE.
+    // 500 ms normally; 16 ms only while "center on game window" is on (to follow window moves).
+    let mut timer_ms = 500u32;
+    SetTimer(hwnd, 1, timer_ms, None);
     let mut seen_gen = 0u64;
-    let mut applied: Option<OverlayState> = None;
+    let mut st: OverlayState = shared.state.lock().unwrap().clone();
+    let mut prev_capture: Option<bool> = None;
     let mut hotkey_vk = 0u32;
+    let mut img_center = 0i32;
+    let mut placed: Option<(i32, i32)> = None;
+    let mut last_target: Option<RECT> = None;
     let mut ticks = 0u32;
     let mut msg: MSG = std::mem::zeroed();
+    let own_pid = std::process::id();
+
+    // first frame
+    PostMessageW(hwnd, WM_APP_UPDATE, 0, 0);
 
     while GetMessageW(&mut msg, std::ptr::null_mut(), 0, 0) > 0 {
         match msg.message {
@@ -153,51 +182,114 @@ unsafe fn run(shared: Arc<Shared>, repaint: impl Fn()) {
                 shared.update(|s| s.visible = !s.visible);
                 repaint();
             }
-            WM_TIMER => {
+            WM_APP_UPDATE | WM_TIMER => {
                 if shared.quit.load(Ordering::SeqCst) {
                     DestroyWindow(hwnd);
                     break;
                 }
-                ticks = ticks.wrapping_add(1);
-                // monitors can be plugged in / resolution can change
-                if ticks % 66 == 0 {
-                    let m = enum_monitors();
-                    let changed = {
+                let mut force_place = false;
+                if msg.message == WM_TIMER {
+                    ticks = ticks.wrapping_add(1);
+                    let every = if timer_ms < 100 { 125 } else { 4 };
+                    if ticks % every == 0 {
+                        // monitor plugged in / resolution changed
+                        let m = enum_monitors();
                         let mut cur = shared.monitors.lock().unwrap();
-                        let ch = cur.len() != m.len()
-                            || cur.iter().zip(&m).any(|(a, b)| {
-                                (a.rect.left, a.rect.top, a.rect.right, a.rect.bottom)
-                                    != (b.rect.left, b.rect.top, b.rect.right, b.rect.bottom)
-                            });
+                        if cur.len() != m.len() || cur.iter().zip(&m).any(|(a, b)| !rect_eq(&a.rect, &b.rect)) {
+                            force_place = true;
+                        }
                         *cur = m;
-                        ch
-                    };
-                    if changed {
-                        applied = None;
-                        repaint();
                     }
                 }
                 let gen = shared.generation.load(Ordering::SeqCst);
-                if gen != seen_gen || applied.is_none() {
+                let changed = gen != seen_gen;
+                if changed {
                     seen_gen = gen;
-                    let st = shared.state.lock().unwrap().clone();
-                    if st.hotkey_vk != hotkey_vk {
+                    let new = shared.state.lock().unwrap().clone();
+                    if new.hotkey_vk != hotkey_vk {
                         UnregisterHotKey(hwnd, 1);
-                        let ok = RegisterHotKey(hwnd, 1, MOD_NOREPEAT, st.hotkey_vk) != 0;
+                        let ok = RegisterHotKey(hwnd, 1, MOD_NOREPEAT, new.hotkey_vk) != 0;
                         shared.hotkey_ok.store(ok, Ordering::SeqCst);
-                        hotkey_vk = st.hotkey_vk;
+                        hotkey_vk = new.hotkey_vk;
                         repaint();
                     }
-                    apply(hwnd, &shared, &st, applied.as_ref());
-                    applied = Some(st);
-                }
-                // games in borderless mode can steal the top spot, so re-assert it twice a second
-                if ticks % 16 == 0 {
-                    if let Some(st) = &applied {
-                        if st.visible {
-                            SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
-                        }
+                    if prev_capture != Some(new.hide_from_capture) {
+                        // WDA_EXCLUDEFROMCAPTURE (Windows 10 2004+): crosshair stays out of OBS / screenshots
+                        SetWindowDisplayAffinity(hwnd, if new.hide_from_capture { 0x11 } else { 0 });
+                        prev_capture = Some(new.hide_from_capture);
                     }
+                    let want_ms = if new.center_on_window && new.visible { 16 } else { 500 };
+                    if want_ms != timer_ms {
+                        timer_ms = want_ms;
+                        SetTimer(hwnd, 1, timer_ms, None);
+                    }
+                    let redraw = new.crosshair != st.crosshair || placed.is_none();
+                    st = new;
+                    if !st.visible {
+                        ShowWindow(hwnd, SW_HIDE);
+                        placed = None;
+                        continue;
+                    }
+                    if redraw {
+                        img_center = draw(hwnd, &st.crosshair);
+                    }
+                    force_place = true;
+                }
+                if !st.visible {
+                    continue;
+                }
+
+                // where is the center right now?
+                let monitors = shared.monitors.lock().unwrap().clone();
+                let mon = monitors
+                    .get(st.monitor)
+                    .or_else(|| monitors.first())
+                    .map(|m| m.rect)
+                    .unwrap_or(RECT { left: 0, top: 0, right: GetSystemMetrics(SM_CXSCREEN), bottom: GetSystemMetrics(SM_CYSCREEN) });
+                let mut target = mon;
+                let mut what = "monitor";
+                if st.center_on_window {
+                    let fg = GetForegroundWindow();
+                    let mut pid = 0u32;
+                    if !fg.is_null() {
+                        GetWindowThreadProcessId(fg, &mut pid);
+                    }
+                    if !fg.is_null() && pid != own_pid {
+                        // only the window's position on screen; the game process is never opened
+                        let mut rc: RECT = std::mem::zeroed();
+                        let mut tl = POINT { x: 0, y: 0 };
+                        if GetClientRect(fg, &mut rc) != 0 && ClientToScreen(fg, &mut tl) != 0 && rc.right > 100 && rc.bottom > 100 {
+                            target = RECT { left: tl.x, top: tl.y, right: tl.x + rc.right, bottom: tl.y + rc.bottom };
+                            last_target = Some(target);
+                        }
+                    } else if let Some(t) = last_target {
+                        // our own settings window is focused: stay where the game was
+                        target = t;
+                    }
+                    what = "game window";
+                }
+                let w = target.right - target.left;
+                let h = target.bottom - target.top;
+                // center point = pixel corner (w/2, h/2), exactly like the game's own center
+                let cx = target.left + w / 2 + st.crosshair.offset_x;
+                let cy = target.top + h / 2 + st.crosshair.offset_y;
+                let pos = (cx - img_center, cy - img_center);
+                if force_place || placed != Some(pos) {
+                    SetWindowPos(hwnd, HWND_TOPMOST, pos.0, pos.1, 0, 0, SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW);
+                    placed = Some(pos);
+                    let info = format!(
+                        "Center: {}, {} ({} {} x {}){}",
+                        w / 2, h / 2, what, w, h,
+                        if w % 2 == 1 || h % 2 == 1 { " - odd size, center rounded" } else { "" }
+                    );
+                    let mut ci = shared.center_info.lock().unwrap();
+                    if *ci != info {
+                        *ci = info;
+                        repaint();
+                    }
+                } else if msg.message == WM_TIMER && ticks % if timer_ms < 100 { 30 } else { 1 } == 0 {
+                    // borderless games can steal the top spot: re-assert ~2x per second
+                    SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
                 }
             }
             _ => {
@@ -209,30 +301,15 @@ unsafe fn run(shared: Arc<Shared>, repaint: impl Fn()) {
     UnregisterHotKey(hwnd, 1);
 }
 
-unsafe fn apply(hwnd: HWND, shared: &Shared, st: &OverlayState, prev: Option<&OverlayState>) {
-    let capture_changed = prev.map_or(true, |p| p.hide_from_capture != st.hide_from_capture);
-    if capture_changed {
-        // WDA_EXCLUDEFROMCAPTURE (Windows 10 2004+): crosshair stays out of OBS / screenshots
-        SetWindowDisplayAffinity(hwnd, if st.hide_from_capture { 0x11 } else { 0 });
-    }
-    if !st.visible {
-        ShowWindow(hwnd, SW_HIDE);
-        return;
-    }
+fn rect_eq(a: &RECT, b: &RECT) -> bool {
+    (a.left, a.top, a.right, a.bottom) == (b.left, b.top, b.right, b.bottom)
+}
 
-    let monitors = shared.monitors.lock().unwrap().clone();
-    let rect = monitors
-        .get(st.monitor)
-        .or_else(|| monitors.first())
-        .map(|m| m.rect)
-        .unwrap_or(RECT { left: 0, top: 0, right: GetSystemMetrics(SM_CXSCREEN), bottom: GetSystemMetrics(SM_CYSCREEN) });
-
-    let img = render::render(&st.crosshair);
+/// Renders the crosshair into the layered window (size only; position is set separately).
+/// Returns the pixel index of the crosshair center inside the window.
+unsafe fn draw(hwnd: HWND, c: &Crosshair) -> i32 {
+    let img = render::render(c);
     let size = img.size as i32;
-    // the screen-center pixel (same convention games use: width/2, height/2)
-    let cx = rect.left + (rect.right - rect.left) / 2 + st.crosshair.offset_x;
-    let cy = rect.top + (rect.bottom - rect.top) / 2 + st.crosshair.offset_y;
-
     let screen_dc = GetDC(std::ptr::null_mut());
     let mem_dc = CreateCompatibleDC(screen_dc);
     let mut bmi: BITMAPINFO = std::mem::zeroed();
@@ -255,17 +332,14 @@ unsafe fn apply(hwnd: HWND, shared: &Shared, st: &OverlayState, prev: Option<&Ov
             d[3] = s[3];
         }
         let old = SelectObject(mem_dc, dib);
-        let pos = POINT { x: cx - img.center, y: cy - img.center };
         let sz = SIZE { cx: size, cy: size };
         let src = POINT { x: 0, y: 0 };
         let blend = BLENDFUNCTION { BlendOp: AC_SRC_OVER as u8, BlendFlags: 0, SourceConstantAlpha: 255, AlphaFormat: AC_SRC_ALPHA as u8 };
-        UpdateLayeredWindow(hwnd, screen_dc, &pos, &sz, mem_dc, &src, 0, &blend, ULW_ALPHA);
+        UpdateLayeredWindow(hwnd, screen_dc, std::ptr::null(), &sz, mem_dc, &src, 0, &blend, ULW_ALPHA);
         SelectObject(mem_dc, old);
         DeleteObject(dib);
     }
     DeleteDC(mem_dc);
     ReleaseDC(std::ptr::null_mut(), screen_dc);
-
-    ShowWindow(hwnd, SW_SHOWNOACTIVATE);
-    SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+    img.center
 }

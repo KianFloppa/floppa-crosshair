@@ -94,7 +94,7 @@ impl Crosshair {
     }
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Profile {
     pub name: String,
     pub crosshair: Crosshair,
@@ -114,7 +114,7 @@ pub fn presets() -> Vec<Profile> {
     ]
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct AppConfig {
     pub profiles: Vec<Profile>,
@@ -124,6 +124,7 @@ pub struct AppConfig {
     pub hotkey_vk: u32,
     pub monitor: usize,
     pub hide_from_capture: bool,
+    pub center_on_window: bool,
 }
 
 impl Default for AppConfig {
@@ -135,6 +136,7 @@ impl Default for AppConfig {
             hotkey_vk: 0x77, // F8
             monitor: 0,
             hide_from_capture: false,
+            center_on_window: false,
         }
     }
 }

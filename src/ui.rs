@@ -61,6 +61,7 @@ impl App {
             hotkey_vk: cfg.hotkey_vk,
             monitor: cfg.monitor,
             hide_from_capture: cfg.hide_from_capture,
+            center_on_window: cfg.center_on_window,
         }
     }
 
@@ -165,6 +166,7 @@ impl App {
 
     fn settings_panel(&mut self, ui: &mut egui::Ui) {
         egui::ScrollArea::vertical().id_salt("settings").show(ui, |ui| {
+            let center_info = self.shared.center_info.lock().unwrap().clone();
             let c = self.cur();
             section(ui, "Lines", |ui| {
                 ui.horizontal(|ui| {
@@ -182,8 +184,7 @@ impl App {
                         ui.checkbox(&mut c.arm_enabled[3], "Left");
                     });
                     slider(ui, "Length", &mut c.length, 0..=100);
-                    slider(ui, "Thickness", &mut c.thickness, 1..=20);
-                    slider(ui, "Gap", &mut c.gap, -20..=100);
+X, &mut c.gap, -20..=100);
                     color(ui, "Color", &mut c.color);
                 }
             });
@@ -221,6 +222,7 @@ impl App {
                 }
             });
             section(ui, "Position", |ui| {
+                ui.label(RichText::new(center_info).monospace());
                 slider(ui, "Offset X", &mut c.offset_x, -500..=500);
                 slider(ui, "Offset Y", &mut c.offset_y, -500..=500);
                 if ui.button("Back to exact center").clicked() {
@@ -250,6 +252,7 @@ impl App {
                         }
                     });
                 });
+                ui.checkbox(&mut self.cfg.center_on_window, "Center on the game window instead of the monitor (for windowed games)");
                 ui.checkbox(&mut self.cfg.hide_from_capture, "Hide crosshair from recordings and screenshots (OBS, Snipping Tool)");
             });
         });
@@ -321,7 +324,7 @@ impl eframe::App for App {
             self.dirty_since.get_or_insert_with(Instant::now);
         }
 
-        let before = serde_json::to_string(&self.cfg).unwrap_or_default();
+        let before = self.cfg.clone();
 
         egui::Panel::top("top").show(root, |ui| {
             ui.add_space(4.0);
@@ -344,7 +347,7 @@ impl eframe::App for App {
         for p in &mut self.cfg.profiles {
             p.crosshair.clamp();
         }
-        if serde_json::to_string(&self.cfg).unwrap_or_default() != before {
+        if self.cfg != before {
             self.dirty_since.get_or_insert_with(Instant::now);
         }
 

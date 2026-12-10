@@ -32,6 +32,20 @@ The crosshair is a separate, tiny, transparent, click-through, always-on-top Win
 - The game must run in **borderless / windowed fullscreen**. Exclusive fullscreen draws over every other window, so no external overlay can show there.
 - Anti-cheat won't flag it, but some competitive tournaments ban crosshair overlays by their own rules. Check the rules before using it in a tournament.
 
+## Exact centering
+
+- The center is the point at (width / 2, height / 2), the same point the game aims at. Everything uses physical pixels (per-monitor DPI aware), so Windows scaling (125 %, 150 %, ...) doesn't shift it.
+- **Even line thickness (2, 4, 6, ...)**: mathematically exact center, verified by a test for thicknesses 1-10.
+- **Odd thickness (1, 3, ...)**: on an even resolution such as 1920x1080, the true center sits *between* two pixels, so an odd line covers the pixel right/below it (0.5 px off, as in most games). No app can do better. The app shows this hint.
+- **Windowed games**: turn on "Center on the game window". The overlay then follows the active window's client area. It only asks Windows where the window is; the game process is never opened.
+- The Position section shows the exact center pixel and resolution in use.
+
+## Performance
+
+- The crosshair is drawn **once** when you change a setting, then Windows' compositor (DWM) shows it. There is zero per-frame work and no effect on game FPS or input latency.
+- The overlay sleeps until you change something, and then wakes instantly. It checks every 500 ms to stay on top and notice monitor changes, or every 16 ms only while "Center on the game window" is on.
+- The settings window only redraws when you interact with it.
+
 ## Settings file
 
 Settings are saved in `%APPDATA%\FloppaCrosshair\config.json`.
@@ -61,4 +75,5 @@ To build on Windows instead: `cargo build --release --target x86_64-pc-windows-m
 
 ## Changelog
 
+- **0.1.1** (2026-12-10): Fixed a 1 px right/down offset with even thickness. Added "Center on the game window" and a center/resolution readout. The overlay is now event-driven instead of polling every 30 ms, and the UI no longer converts the config to text every frame.
 - **0.1.0** (2026-12-10): First version.

@@ -57,8 +57,11 @@ struct Layer {
 
 pub fn render(c: &Crosshair) -> Image {
     let t = c.thickness as f32;
-    // the line of thickness t covers [lo, lo + t); center pixel is [0, 1)
-    let lo = -(((c.thickness - 1) / 2) as f32);
+    // Screen center = the pixel corner at (width/2, height/2), which is coordinate 0 here.
+    // Even thickness: the line is split evenly around that point -> mathematically exact center.
+    // Odd thickness: an odd line can't be split on a pixel grid, so it covers the pixel
+    // right/below the point (same as most games do), the minimum possible error of 0.5 px.
+    let lo = -((c.thickness / 2) as f32);
     let hi = lo + t;
     let mid = (lo + hi) / 2.0;
     let gap = c.gap as f32;
@@ -124,13 +127,14 @@ pub fn render(c: &Crosshair) -> Image {
     const N: usize = 4;
     let inv = 1.0 / (N * N) as f32;
 
+    let mut passes: Vec<(f32, [u8; 4])> = Vec::with_capacity(layers.len() * 2);
     for py in 0..size {
         for px in 0..size {
             // straight color accumulated with "over" compositing in premultiplied float
             let (mut r, mut g, mut b, mut a) = (0.0f32, 0.0f32, 0.0f32, 0.0f32);
             let mut any = false;
             // outline of every layer first, then layers on top (in order)
-            let mut passes: Vec<(f32, [u8; 4])> = Vec::with_capacity(layers.len() * 2);
+            passes.clear();
             for pass in 0..2 {
                 for layer in &layers {
                     if pass == 0 && o == 0.0 {
@@ -163,7 +167,7 @@ pub fn render(c: &Crosshair) -> Image {
             if !any {
                 continue;
             }
-            for (cov, col) in passes {
+            for &(cov, col) in &passes {
                 let sa = cov * col[3] as f32 / 255.0;
                 r = col[0] as f32 * sa + r * (1.0 - sa);
                 g = col[1] as f32 * sa + g * (1.0 - sa);

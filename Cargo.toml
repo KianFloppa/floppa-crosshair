@@ -1,6 +1,6 @@
 [package]
 name = "floppa-crosshair"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2021"
 description = "Floppa Crosshair - external crosshair overlay for FPS games (no injection, no memory access)"
 
