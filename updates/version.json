@@ -1,0 +1,7 @@
+{
+  "version": "0.1.5",
+  "sha256": "7e1b89b0f1a19a8e614354fb588a02033098eac9b617f90ce4bebc9fdf6a92a7",
+  "file": "FloppaCrosshair.exe",
+  "notes": "First public release. Make your own crosshair (lines, dot, circle, outline), keep profiles, share them as codes, and show or hide it with a hotkey. App settings now say that some games, leagues and tournaments don't allow crosshair overlays in their rules.",
+  "date": "2026-12-13"
+}

@@ -45,7 +45,7 @@ The app shows as **Floppa Crosshair** (company: KianFloppa) with its own icon an
 
 **Notes**
 - The game must run in **borderless / windowed fullscreen**. Exclusive fullscreen draws over every other window, so no external overlay can show there.
-- Anti-cheat won't flag it, but some competitive tournaments ban crosshair overlays by their own rules. Check the rules before using it in a tournament.
+- **Some games may not allow it.** The overlay never touches a game, but some games, leagues and tournaments forbid crosshair overlays in their own rules. Check a game's rules before you use it there. The app says this in App settings too.
 
 ## Exact centering
 
@@ -94,8 +94,14 @@ To build on Windows instead: `cargo build --release --target x86_64-pc-windows-m
 | `src/ui.rs` | Settings window (egui 0.38) |
 | `build.rs`, `assets/` | Exe icon and Windows version info |
 
+## Download
+
+The public download is https://floppacrosshair.pages.dev (built from `updates/` in this repo by Cloudflare Pages).
+`./release.sh "what changed"` builds the exe, writes `updates/version.json` and `updates/changelog.json` and rebuilds the site.
+
 ## Changelog
 
+- **0.1.5** (2026-12-13): First public release. App settings now say that some games, leagues and tournaments don't allow crosshair overlays in their rules.
 - **0.1.4** (2026-12-10): Fixed copy and paste (Ctrl+V, Ctrl+C and the "Copy code" button didn't work because clipboard support was missing). Added a mouse-only Paste button for share codes.
 - **0.1.3** (2026-12-10): Performance. Closing the settings window leaves only the crosshair running (no UI rendering). Added a Quit button. The overlay now restores its top spot only when something really covers it, instead of calling SetWindowPos every 500 ms, which could cause game stutter. Fixed a bug where the settings window repainted every second forever after a status message. Window-follow mode polls every 33 ms instead of 16 ms.
 - **0.1.2** (2026-12-10): Short exe name `FloppaCrosshair.exe`. Task Manager and Explorer show "Floppa Crosshair" by KianFloppa with an icon and version. Only one copy can run at a time. Added the import audit to the README.

@@ -273,6 +273,8 @@ impl App {
                 ui.checkbox(&mut self.cfg.keep_running, "Closing this window keeps the crosshair running (start FloppaCrosshair.exe again to reopen settings)");
                 ui.checkbox(&mut self.cfg.center_on_window, "Center on the game window instead of the monitor (for windowed games)");
                 ui.checkbox(&mut self.cfg.hide_from_capture, "Hide crosshair from recordings and screenshots (OBS, Snipping Tool)");
+                ui.add_space(6.0);
+                ui.label(RichText::new("Some games, leagues and tournaments don't allow crosshair overlays in their rules, even though the overlay never touches the game. Check a game's rules before you use it there.").weak());
             });
         });
     }

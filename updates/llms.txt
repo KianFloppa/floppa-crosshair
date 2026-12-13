@@ -1,0 +1,11 @@
+# Floppa Crosshair
+
+> Free crosshair overlay for FPS games on Windows: lines, dot, circle and outline, profiles and share codes, exactly centered. It never touches the game.
+
+Version 0.1.5, updated 13 December 2026. Free, Windows 10 and 11. Some games, leagues and tournaments forbid crosshair overlays: check their rules.
+
+- [Download](https://floppacrosshair.pages.dev/download/)
+- [Features](https://floppacrosshair.pages.dev/features/)
+- [Is it allowed? How it works](https://floppacrosshair.pages.dev/safety/)
+- [Patch notes](https://floppacrosshair.pages.dev/patch-notes/)
+- [Privacy policy](https://floppacrosshair.pages.dev/privacy/)
