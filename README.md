@@ -107,3 +107,7 @@ The public download is https://floppacrosshair.pages.dev (built from `updates/` 
 - **0.1.2** (2026-12-10): Short exe name `FloppaCrosshair.exe`. Task Manager and Explorer show "Floppa Crosshair" by KianFloppa with an icon and version. Only one copy can run at a time. Added the import audit to the README.
 - **0.1.1** (2026-12-10): Fixed a 1 px right/down offset with even thickness. Added "Center on the game window" and a center/resolution readout. The overlay is now event-driven instead of polling every 30 ms, and the UI no longer converts the config to text every frame.
 - **0.1.0** (2026-12-10): First version.
+
+## License
+
+MIT, see [LICENSE](LICENSE). The only official download is https://floppacrosshair.pages.dev/download/

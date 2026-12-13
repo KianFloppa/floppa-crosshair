@@ -1,34 +1,34 @@
 {
  "/": {
   "date": "2026-12-13",
-  "hash": "c8241d48596b39ad3795d108059bf77256924e71cf29c967ef1bbd52d9c90278"
+  "hash": "011900915d992ac1baf9652b1786630bc768a0a47635eb6651a8ba9ec381947d"
  },
  "/contact/": {
   "date": "2026-12-13",
-  "hash": "17d58795ddd9a9901cb7649c7e58ffe06fd791706b74fe4b34e5e9179d414999"
+  "hash": "aefd7ea18e69bdcfe5eeb310558fff71ebc0c45477e8acc33d5a749f6bbf7ee1"
  },
  "/download/": {
   "date": "2026-12-13",
-  "hash": "6a476132ed634ea6cacc2163ac39c5c8782088c76f763349ad6b369a00b68500"
+  "hash": "59e9f8149391b7e0f3bb76213c36f778f1c63c4baa414acec9cf15966f2f5b5c"
  },
  "/features/": {
   "date": "2026-12-13",
-  "hash": "72f72ec168787d2f25a499dcc3d8726ec89772e5924c25485eaa58b1eb7a39c5"
+  "hash": "219e2a9fc4f128007e8c79321a9ecc4030355a517b74c40f7027a5d4b2baec6f"
  },
  "/legal/": {
   "date": "2026-12-13",
-  "hash": "c40fa42ac92202b5a3375e0958cb83d900a1618ec7518c87f1418583b654ac6c"
+  "hash": "5daa25807612e450dcdbb285d8d0a5c54874156b372e653b8f081e5ab732d556"
  },
  "/patch-notes/": {
   "date": "2026-12-13",
-  "hash": "9b452f727997b7946bc2564da8254a0a41fbd3c2874398f61321473b1020077b"
+  "hash": "ad3242d2beb868a414b343e222781f0fc0ce7f16186e0030df88bb83e7d1367e"
  },
  "/privacy/": {
   "date": "2026-12-13",
-  "hash": "976086c531ab5ed1c447ff5126b278e74bee3b58f3b1251017d0dfafa30493c4"
+  "hash": "64d7f77bf70d1ab6c73fc61396ef64d3331f8c198dd0ba79deea0ce35cf45396"
  },
  "/safety/": {
   "date": "2026-12-13",
-  "hash": "4e779bae19188dd9a8f1bd05c4dc8333f0ecec8e1f53237f5c9cc26fae9e511d"
+  "hash": "01036f8145b60a6604327e3a695be4bcf759df3c288607eef5aa4e475421a906"
  }
 }

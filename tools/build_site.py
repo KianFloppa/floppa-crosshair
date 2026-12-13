@@ -29,6 +29,7 @@ PATREON = "https://patreon.com/kianfloppa"
 IMPRINT = "https://mein.online-impressum.de/kianfloppa/"
 CONTACT = "https://floppaland.com/contact/"
 DISCORD = "https://discord.gg/eMkAEEGpPB"
+GITHUB = "https://github.com/KianFloppa/floppa-crosshair"
 BING = "9A0A752A0233CA00ADC194C65C154B3F"  # same Bing Webmaster code on every KianFloppa site
 INDEXNOW_KEY = "2eec03b28cc51d2fb12f4be04ae509b4"
 GOOGLE_FILE = "googlee3e2342532254b80.html"  # same Google Search Console verification file as the other KianFloppa sites
@@ -74,7 +75,7 @@ FOOTER = f"""<footer class="foot"><div class="wrap">
 <nav class="f-links" aria-label="Legal and more"><a href="{IMPRINT}" rel="noopener">Legal imprint</a><a href="/privacy/">Privacy policy</a><a href="/legal/">Terms</a><a href="/contact/">Contact</a><a href="{PATREON}" rel="noopener">Patreon</a></nav>
 <p class="f-sites"><span>My sites:</span><a href="https://kianfloppa.pages.dev" rel="noopener">KianFloppa</a><a href="https://floppaland.com" rel="noopener">Floppaland</a><a href="https://floppamining.com" rel="noopener">Floppa Mining</a><a href="https://floppaboost.pages.dev" rel="noopener">Floppa Boost</a><a href="https://floppastreamchat.pages.dev" rel="noopener">Floppa StreamChat</a><a href="https://thefinals-data.pages.dev" rel="noopener">FINALS DATA</a><a href="/">Floppa Crosshair</a></p>
 <p>The only official download address is floppacrosshair.pages.dev. A copy of Floppa Crosshair from anywhere else is not from me.</p>
-<p>&copy; 2026 KianFloppa. Not affiliated with any game or game studio. Windows is a trademark of Microsoft Corporation.</p>
+<p>&copy; 2026 KianFloppa. <a href="{GITHUB}" rel="noopener">Source code</a> (MIT). Not affiliated with any game or game studio. Windows is a trademark of Microsoft Corporation.</p>
 </div></footer>"""
 
 
@@ -141,6 +142,7 @@ APP_LD = {
     "description": SHORT, "applicationCategory": "GameApplication", "operatingSystem": "Windows 10, Windows 11",
     "softwareVersion": VER, "datePublished": "2026-12-13", "dateModified": VERSION.get("date", ""),
     "downloadUrl": HOST + "/download/", "fileSize": SIZE, "isAccessibleForFree": True,
+    "license": "https://opensource.org/license/mit", "sameAs": [GITHUB],
     "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "author": AUTHOR,
     "url": HOST + "/", "image": HOST + "/assets/og.png",
 }
@@ -172,7 +174,7 @@ def home():
 <h1>Your crosshair. On&nbsp;every&nbsp;game.</h1>
 <p class="lede">Floppa Crosshair draws a crosshair of your own over any game in borderless or windowed mode: lines, dot, circle and outline in any size and color, exactly in the center at any resolution. It's a separate see-through window, so it never touches the game, and it costs no FPS.</p>
 <a class="btn-dl" href="/download/">Download for Windows</a>
-<p class="meta">Free. Version {VER}, updated {UPDATED}. One file, {SIZE}, no installer. Some games may not allow crosshair overlays: check their rules.</p>
+<p class="meta">Free and open source. Version {VER}, updated {UPDATED}. One file, {SIZE}, no installer. Some games may not allow crosshair overlays: check their rules.</p>
 </div>
 <div class="app" aria-label="Preview of a crosshair made with Floppa Crosshair">
 <div class="app-bar"><img src="/icon.png" alt="" width="18" height="18">Floppa Crosshair</div>
@@ -207,7 +209,7 @@ def download():
 {WARN_GAMES}
 <div class="warn">
 <h2>Windows will probably warn you once</h2>
-<p>Floppa Crosshair is new and isn't code-signed yet, because a signing certificate costs money every year. So your browser and Windows SmartScreen may say they don't know it. It's a false alarm.</p>
+<p>Floppa Crosshair is new and isn't code-signed yet, because a signing certificate costs money every year. So your browser and Windows SmartScreen may say they don't know it. It's a false alarm, and all of the code is <a href="{GITHUB}" rel="noopener">public on GitHub</a>.</p>
 <ol class="steps">
 <li>Your browser says the file isn't commonly downloaded: choose <b>Keep</b>.</li>
 <li>Windows says <b>Windows protected your PC</b>: click <b>More info</b>, then <b>Run anyway</b>.</li>
@@ -348,8 +350,8 @@ def legal():
 <h1>Terms</h1>
 <h2>Legal imprint</h2>
 <p>The legal imprint (Impressum) of KianFloppa is at <a href="{IMPRINT}" rel="noopener">mein.online-impressum.de/kianfloppa</a>.</p>
-<h2>Use</h2>
-<p>Floppa Crosshair is free to use, for yourself and on stream. Please share the link to this site instead of the file; selling it or offering changed copies isn't allowed. The fonts on this site are under the SIL Open Font License (<a href="/fonts/OFL-chakra-petch.txt">Chakra Petch</a>, <a href="/fonts/OFL-atkinson-hyperlegible.txt">Atkinson Hyperlegible</a>).</p>
+<h2>License</h2>
+<p>Floppa Crosshair is free and open source under the <a href="{GITHUB}/blob/main/LICENSE" rel="noopener">MIT license</a>: you may use, copy, change and share it, for yourself and on stream; the license text has to stay with it. The only official download is on this site, so please share the link instead of the file. The fonts on this site are under the SIL Open Font License (<a href="/fonts/OFL-chakra-petch.txt">Chakra Petch</a>, <a href="/fonts/OFL-atkinson-hyperlegible.txt">Atkinson Hyperlegible</a>).</p>
 <h2>Game rules</h2>
 <p>Some games, leagues and tournaments forbid crosshair overlays. Following the rules of the games you play is up to you; see <a href="/safety/">Is it allowed?</a></p>
 <h2>Use at your own risk</h2>
