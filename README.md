@@ -108,6 +108,12 @@ The public download is https://floppacrosshair.pages.dev (built from `updates/` 
 - **0.1.1** (2026-12-10): Fixed a 1 px right/down offset with even thickness. Added "Center on the game window" and a center/resolution readout. The overlay is now event-driven instead of polling every 30 ms, and the UI no longer converts the config to text every frame.
 - **0.1.0** (2026-12-10): First version.
 
+## Support
+
+Floppa Crosshair is free and open source, with no ads and no account. If it helps you, you can support the work on [Patreon](https://patreon.com/kianfloppa).
+
+More free tools: [Floppa Boost](https://floppaboost.pages.dev) (Windows 11 tuning for THE FINALS), [Floppa StreamChat](https://floppastreamchat.pages.dev) (Twitch, YouTube, Kick and TikTok chat in one window), [Floppa Chrome](https://floppachrome.pages.dev) (Chrome privacy and speed switches).
+
 ## License
 
 MIT, see [LICENSE](LICENSE). The only official download is https://floppacrosshair.pages.dev/download/

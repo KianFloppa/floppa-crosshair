@@ -244,6 +244,7 @@ def download():
 <p><code class="hash">{VERSION["sha256"]}</code></p>
 </details>
 <p class="small">Everything the app can do is on the <a href="/features/">features page</a>. Every version is in the <a href="/patch-notes/">patch notes</a>.</p>
+<p class="small">Floppa Crosshair is free. If it helps you, you can <a href="{PATREON}" rel="noopener">support it on Patreon</a>.</p>
 </div>"""
     page("/download/", "Download – Floppa Crosshair",
          f"Download Floppa Crosshair {VER} for Windows for free, and what to click when your browser or SmartScreen warns you about the new app.",
