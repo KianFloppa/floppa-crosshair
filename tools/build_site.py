@@ -72,11 +72,9 @@ def header(path):
 
 
 FOOTER = f"""<footer class="foot"><div class="wrap">
-<nav class="f-links" aria-label="Legal and more"><a href="{IMPRINT}" rel="noopener">Legal imprint</a><a href="/privacy/">Privacy policy</a><a href="/legal/">Terms</a><a href="/contact/">Contact</a><a href="{PATREON}" rel="noopener">Patreon</a></nav>
-<p class="f-sites"><span>My sites:</span><a href="https://kianfloppa.pages.dev" rel="noopener">KianFloppa</a><a href="https://floppaland.com" rel="noopener">Floppaland</a><a href="https://floppamining.com" rel="noopener">Floppa Mining</a><a href="https://floppaboost.pages.dev" rel="noopener">Floppa Boost</a><a href="https://floppastreamchat.pages.dev" rel="noopener">Floppa StreamChat</a><a href="https://thefinals-data.pages.dev" rel="noopener">FINALS DATA</a><a href="/">Floppa Crosshair</a></p>
-<p>The only official download address is floppacrosshair.pages.dev. A copy of Floppa Crosshair from anywhere else is not from me.</p>
-<p>&copy; 2026 KianFloppa. <a href="{GITHUB}" rel="noopener">Source code</a> (MIT). Not affiliated with any game or game studio. Windows is a trademark of Microsoft Corporation.</p>
-</div></footer>"""
+<div id="kf-footer" data-by="Made by" data-links="Legal imprint|{IMPRINT};Privacy|/privacy/;Terms|/legal/;Source code|{GITHUB}" data-note="Only official download: floppacrosshair.pages.dev. Not affiliated with any game or game studio."></div>
+</div></footer>
+<script src="/assets/kf-footer.js?v={asset_v('kf-footer.js')}" defer></script>"""   # 2026-12-14 (Kian): the short shared footer; the other sites are one click away through @KianFloppa
 
 
 def breadcrumbs(path, name):
@@ -120,6 +118,7 @@ def page(path, title, desc, main, crumb=None, ld=None, noindex=False, extra_head
 <link rel="preload" href="/fonts/chakra-petch-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/atkinson-hyperlegible-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/site.css?v={asset_v('site.css')}">
+<link rel="stylesheet" href="/assets/kf-footer.css?v={asset_v('kf-footer.css')}">
 {extra_head}{ld_html}</head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -496,6 +495,8 @@ def sitemap_and_more():
 def main():
     (OUT / "assets").mkdir(parents=True, exist_ok=True)
     write("assets/site.css", (SRC / "site.css").read_text(encoding="utf-8"))
+    for f in ("kf-footer.css", "kf-footer.js"):   # 2026-12-14: the shared footer (its only script)
+        write("assets/" + f, (SRC / f).read_text(encoding="utf-8"))
     icons()
     og_image()
     home(); download(); features(); safety(); patch_notes(); privacy(); legal(); contact(); not_found()
