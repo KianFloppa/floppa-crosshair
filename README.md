@@ -110,7 +110,7 @@ The public download is https://floppacrosshair.pages.dev (built from `updates/` 
 
 ## Support
 
-Floppa Crosshair is free and open source, with no ads and no account. If it helps you, you can support the work on [Patreon](https://patreon.com/kianfloppa).
+Floppa Crosshair is free and open source, with no ads and no account. If it helps you, you can support the work on [Patreon](https://www.patreon.com/c/kianfloppa).
 
 More free tools: [Floppa Boost](https://floppaboost.pages.dev) (Windows 11 tuning for THE FINALS), [Floppa StreamChat](https://floppastreamchat.pages.dev) (Twitch, YouTube, Kick and TikTok chat in one window), [Floppa Chrome](https://floppachrome.pages.dev) (Chrome privacy and speed switches).
 
